@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dziennik">
+<title>Dziennik</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="ikona.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="ikona-180.png">
+<script src="config.js"></script>
+<style>
+:root{
+  --bg:#f4f5f8; --card:#fff; --ink:#111827; --mute:#6b7280; --line:#e5e7eb;
+  --acc:#2563eb; --acc-soft:#dbeafe;
+  --red:#dc2626; --red-soft:#fee2e2; --blue:#2563eb; --blue-soft:#dbeafe;
+  --green:#16a34a; --green-soft:#dcfce7; --amber:#b45309; --amber-soft:#fef3c7;
+  --violet:#7c3aed; --violet-soft:#ede9fe;
+  --gray-soft:#f3f4f6; --nav:#ffffffee; --shade:#0000004d;
+  --r:16px; --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0b1020; --card:#151b2e; --ink:#e5e7eb; --mute:#9ca3af; --line:#252d45;
+  --acc:#60a5fa; --acc-soft:#1e3a5f;
+  --red:#f87171; --red-soft:#3b1717; --blue:#60a5fa; --blue-soft:#172b4d;
+  --green:#4ade80; --green-soft:#12301f; --amber:#fbbf24; --amber-soft:#3a2a0b;
+  --violet:#a78bfa; --violet-soft:#2a2050;
+  --gray-soft:#1f2740; --nav:#11172aee; --shade:#000000a0;
+}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,textarea{font:inherit;color:inherit}
+.hidden{display:none!important}
+
+#lock{min-height:100dvh;display:flex;flex-direction:column;justify-content:center;padding:24px;max-width:420px;margin:0 auto}
+#lock h1{font-size:28px;margin:0 0 4px}
+#lock p{color:var(--mute);margin:0 0 24px}
+#lock input{width:100%;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:18px;margin-bottom:12px}
+.btn{display:block;width:100%;padding:14px;border:0;border-radius:12px;background:var(--acc);color:#fff;font-weight:600;font-size:17px;text-align:center;text-decoration:none}
+.btn.sec{background:var(--gray-soft);color:var(--ink)}
+.btn:disabled{opacity:.5}
+#lockErr{color:var(--red);min-height:24px;margin-top:12px}
+
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(12px + var(--safe-t)) 16px 8px;display:flex;align-items:flex-end;gap:8px}
+header .ttl{flex:1;min-width:0}
+header h1{margin:0;font-size:26px;letter-spacing:-.02em}
+header .sub{color:var(--mute);font-size:13px}
+#refresh{border:0;background:var(--card);width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--acc);box-shadow:0 1px 2px #0000001a}
+#refresh svg{width:20px;height:20px}
+#refresh.spin svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+main{padding:4px 16px calc(96px + var(--safe-b));max-width:640px;margin:0 auto}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;background:var(--nav);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding-bottom:var(--safe-b)}
+nav button{flex:1;border:0;background:none;padding:8px 0 10px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--mute);position:relative}
+nav button svg{width:24px;height:24px}
+nav button.on{color:var(--acc)}
+nav .dot{position:absolute;top:4px;left:calc(50% + 6px);min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--red);color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center}
+
+.card{background:var(--card);border-radius:var(--r);padding:14px 16px;margin:12px 0;box-shadow:0 1px 2px #0000000d}
+.card h2{font-size:13px;margin:0 0 8px;color:var(--mute);font-weight:700;text-transform:uppercase;letter-spacing:.05em;display:flex;justify-content:space-between;gap:8px}
+.card h2 button{border:0;background:none;color:var(--acc);font-size:13px;font-weight:600;text-transform:none;letter-spacing:0;padding:0}
+.row{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-of-type,h2+.row{border-top:0}
+.grow{flex:1;min-width:0}
+.t{font-weight:600}
+.m{color:var(--mute);font-size:14px}
+.desc{font-size:15px;margin-top:4px}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;vertical-align:1px}
+.p-red{background:var(--red-soft);color:var(--red)}
+.p-blue{background:var(--blue-soft);color:var(--blue)}
+.p-green{background:var(--green-soft);color:var(--green)}
+.p-amber{background:var(--amber-soft);color:var(--amber)}
+.p-violet{background:var(--violet-soft);color:var(--violet)}
+.p-gray{background:var(--gray-soft);color:var(--mute)}
+.when{min-width:44px;text-align:center;padding-top:2px}
+.when b{display:block;font-size:22px;line-height:1}
+.when span{font-size:12px;color:var(--mute)}
+.banner{border-radius:12px;padding:10px 14px;margin:10px 0;font-size:14px}
+.b-warn{background:var(--amber-soft);color:var(--amber)}
+.b-err{background:var(--red-soft);color:var(--red)}
+.b-info{background:var(--acc-soft);color:var(--acc)}
+.banner button{margin-top:8px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:6px 12px;font-size:14px;text-align:center;min-width:52px}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.chip small{display:block;font-size:11px;opacity:.75}
+.chip.free{opacity:.55}
+.check{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);background:none;flex:none;display:grid;place-items:center;margin-top:4px}
+.check.on{background:var(--green);border-color:var(--green);color:#fff}
+.check svg{width:16px;height:16px}
+.done .t,.done .desc{text-decoration:line-through;color:var(--mute)}
+.lesson.cancel .t{text-decoration:line-through;color:var(--mute)}
+.time{font-variant-numeric:tabular-nums;font-size:14px;color:var(--mute);min-width:46px;padding-top:1px}
+.time b{color:var(--ink);font-weight:600}
+.grades{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.g{min-width:36px;padding:6px 8px;border-radius:9px;text-align:center;font-weight:700;font-size:15px;border:0;position:relative}
+.g sup{font-size:9px;font-weight:600;opacity:.7;margin-left:1px}
+.g.new::after{content:"";position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:var(--red);border:2px solid var(--card)}
+.g6,.g5{background:var(--green-soft);color:var(--green)}
+.g4{background:var(--blue-soft);color:var(--blue)}
+.g3{background:var(--amber-soft);color:var(--amber)}
+.g2,.g1{background:var(--red-soft);color:var(--red)}
+.gx{background:var(--gray-soft);color:var(--mute);font-weight:500}
+.g.old{text-decoration:line-through;opacity:.6}
+.subj{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.big{font-size:44px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.stat{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.stat:first-of-type,h2+.stat{border-top:0}
+.stat b{text-align:right}
+.bars{display:flex;gap:10px;align-items:flex-end;height:120px;margin-top:12px}
+.bar{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--mute);height:100%;justify-content:flex-end}
+.bar div{width:100%;border-radius:6px 6px 0 0;background:var(--acc)}
+.seg{display:flex;background:var(--gray-soft);border-radius:10px;padding:3px;margin:8px 0}
+.seg button{flex:1;border:0;background:none;padding:8px;border-radius:8px;font-size:14px;font-weight:600;color:var(--mute)}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px #0000001a}
+.empty{color:var(--mute);text-align:center;padding:14px 0}
+.weeknav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0}
+.weeknav button{border:0;background:var(--card);border-radius:10px;padding:8px 14px;font-size:18px;box-shadow:0 1px 2px #0000001a}
+.weeknav span{font-weight:600}
+.att{font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px}
+.hero{display:flex;gap:12px;align-items:center}
+.hero .num{width:56px;height:56px;border-radius:16px;background:var(--acc-soft);color:var(--acc);display:grid;place-items:center;font-size:24px;font-weight:800;flex:none}
+
+#sheet{position:fixed;inset:0;z-index:20;background:var(--shade);display:flex;align-items:flex-end}
+#sheet .box{background:var(--card);width:100%;max-width:640px;margin:0 auto;border-radius:20px 20px 0 0;padding:20px 20px calc(24px + var(--safe-b));max-height:80dvh;overflow:auto}
+#sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:-8px auto 14px}
+button.msg{width:100%;border:0;border-top:1px solid var(--line);background:none;text-align:left}
+.msg .t,.msg .m{display:block}.msg .t{font-weight:500}
+.msg.unread .t{font-weight:800}.msg.unread .t::before{content:"● ";color:var(--acc)}
+.msgbody{white-space:pre-wrap;overflow-wrap:anywhere}
+.pole{display:block;margin:12px 0;font-size:14px;color:var(--mute)}
+.pole input,.pole textarea{display:block;width:100%;margin-top:4px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font-size:16px}
+.pole textarea{min-height:110px;resize:vertical}
+.wybor{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.lista{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:12px}
+.lista button{display:block;width:100%;padding:12px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left}
+.btn+.btn{margin-top:10px}
+.skel{height:64px;border-radius:var(--r);background:linear-gradient(90deg,var(--card),var(--gray-soft),var(--card));background-size:200% 100%;animation:sk 1.2s infinite;margin:12px 0}
+@keyframes sk{to{background-position:-200% 0}}
+</style>
+</head>
+<body>
+
+<section id="lock" class="hidden">
+  <h1>Dziennik</h1>
+  <p>Podaj hasło do aplikacji (to, które ustawiłeś na serwerze).</p>
+  <form id="lockForm">
+    <input id="pw" type="password" autocomplete="current-password" placeholder="Hasło do aplikacji" required>
+    <button class="btn" type="submit">Zaloguj</button>
+  </form>
+  <div id="lockErr"></div>
+</section>
+
+<div id="app" class="hidden">
+  <header>
+    <div class="ttl"><h1 id="title"></h1><div class="sub" id="subtitle"></div></div>
+    <button id="refresh" aria-label="Odśwież"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
+  </header>
+  <main id="view"></main>
+  <nav id="nav"></nav>
+</div>
+<div id="sheet" class="hidden"><div class="box"><div class="grab"></div><div id="sheetBody"></div></div></div>
+
+<script>
+"use strict";
+const API = (window.DZIENNIK_API || "").replace(/\/$/, "");
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LS = {haslo:"dz.haslo", dane:"dz.dane", zrobione:"dz.zrobione", widziane:"dz.widziane"};
+let D = null, tab = "start", busy = false, blad = null;
+const laduje = new Set();
+let W = {folder:"odebrane", odebrane:null, wyslane:null, blad:null, laduje:false, koniec:{}};
+let st = {terminy:"nadchodzace", tydzien:null, dzien:null, tygodnie:{}};
+
+/* ---------- API ---------- */
+async function api(path, opts = {}){
+  const r = await fetch(API + path, {...opts, headers:{Authorization:"Bearer " + localStorage.getItem(LS.haslo), ...(opts.body ? {"Content-Type":"application/json"} : {})}});
+  let j = null; try{ j = await r.json(); }catch{}
+  if(r.status === 401){ const e = new Error(j?.blad || "Złe hasło"); e.auth = true; throw e; }
+  if(!r.ok){ const e = new Error(j?.blad || `Błąd serwera (${r.status})`); e.kod = j?.kod; throw e; }
+  return j;
+}
+async function odswiez(force = false){
+  if(busy) return; busy = true; $("#refresh").classList.add("spin");
+  try{
+    const d = await api("/api/dane" + (force ? "?odswiez=1" : ""));
+    blad = d.blad ? {msg:d.blad, kod:d.kod} : null;
+    delete d.blad; delete d.kod;
+    D = d; localStorage.setItem(LS.dane, JSON.stringify(d));
+    st.tygodnie = {}; for(const w of D.tygodnie || []) st.tygodnie[w.od] = w;
+    pokazApp();
+  }catch(e){
+    if(e.auth){ localStorage.removeItem(LS.haslo); return pokazLock(e.message); }
+    blad = {msg: navigator.onLine ? e.message : "Brak internetu – pokazuję ostatnio pobrane dane.", kod:e.kod};
+    if(D) render(); else pokazLock(blad.msg);
+  }finally{ busy = false; $("#refresh").classList.remove("spin"); }
+}
+async function odblokuj(){
+  try{ await api("/api/odblokuj", {method:"POST"}); blad = null; await odswiez(true); }catch(e){ alert(e.message); }
+}
+
+/* ---------- daty ---------- */
+const DNI = ["niedziela","poniedziałek","wtorek","środa","czwartek","piątek","sobota"];
+const DK = ["nd","pn","wt","śr","cz","pt","sb"];
+const MIES = ["sty","lut","mar","kwi","maj","cze","lip","sie","wrz","paź","lis","gru"];
+const toD = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); };
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const today = () => iso(new Date());
+const addD = (s, n) => { const d = toD(s); d.setDate(d.getDate()+n); return iso(d); };
+const monday = s => { const d = toD(s); return addD(s, -((d.getDay()+6)%7)); };
+const diff = s => Math.round((toD(s) - toD(today())) / 864e5);
+const krotko = s => { const d = toD(s); return `${d.getDate()} ${MIES[d.getMonth()]}`; };
+const dlugo = s => { const d = toD(s); return `${DNI[d.getDay()]}, ${d.getDate()} ${MIES[d.getMonth()]}`; };
+const plDate = s => { const [d,m,y] = s.split("."); return `${y}-${m}-${d}`; }; // „18.12.2026”
+function rel(s){
+  const n = diff(s);
+  if(n === 0) return "dziś"; if(n === 1) return "jutro"; if(n === 2) return "pojutrze"; if(n === -1) return "wczoraj";
+  return n > 0 ? `za ${n} dni` : `${-n} dni temu`;
+}
+function temu(isoStr){
+  const m = Math.round((Date.now() - Date.parse(isoStr)) / 6e4);
+  if(m < 1) return "przed chwilą"; if(m < 60) return `${m} min temu`;
+  const h = Math.round(m/60); if(h < 24) return `${h} godz. temu`;
+  return krotko(isoStr.slice(0,10));
+}
+const wolneDnia = s => (D.dniWolne || []).concat(...(D.tygodnie||[]).map(w => w.wolne || [])).find(w => w.od <= s && s <= w.do);
+
+/* ---------- oceny ---------- */
+function val(w){
+  const m = String(w).trim().match(/^([1-6])([+-]?)$/);
+  return m ? +m[1] + (m[2] === "+" ? .5 : m[2] === "-" ? -.25 : 0) : null;
+}
+const gCls = g => { const v = val(g.wpis); return v == null ? "gx" : "g" + Math.round(Math.min(6, Math.max(1, v))); };
+function srednia(oc){
+  let s = 0, w = 0;
+  for(const g of oc){ const v = val(g.wpis); if(v == null || g.poprawiona) continue; const waga = g.waga > 0 ? g.waga : 0; s += v * waga; w += waga; }
+  if(w > 0) return s / w;
+  const vs = oc.filter(g => !g.poprawiona).map(g => val(g.wpis)).filter(v => v != null);
+  return vs.length ? vs.reduce((a,b) => a+b, 0) / vs.length : null;
+}
+const gid = (p, g) => `${p}|${g.data}|${g.kolumna}|${g.wpis}`;
+function widziane(){ return new Set(JSON.parse(localStorage.getItem(LS.widziane) || "null") || []); }
+function noweOceny(){
+  const raw = localStorage.getItem(LS.widziane);
+  const all = D.oceny.flatMap(p => p.oceny.map(g => ({...g, przedmiot:p.przedmiot, id:gid(p.przedmiot, g)})));
+  if(raw === null){ localStorage.setItem(LS.widziane, JSON.stringify(all.map(g => g.id))); return []; }
+  const s = widziane(); return all.filter(g => !s.has(g.id)).sort((a,b) => plDate(b.data).localeCompare(plDate(a.data)));
+}
+function oznaczWidziane(){ localStorage.setItem(LS.widziane, JSON.stringify(D.oceny.flatMap(p => p.oceny.map(g => gid(p.przedmiot, g))))); render(); }
+
+/* ---------- pomocnicze ---------- */
+const TYP = {1:{n:"Sprawdzian", c:"p-red"}, 2:{n:"Kartkówka", c:"p-blue"}, 4:{n:"Zadanie domowe", c:"p-green"}};
+const typ = t => TYP[t] || {n:"Wpis", c:"p-gray"};
+const STATUS = {odwolane:{n:"Odwołana", c:"p-red"}, zastepstwo:{n:"Zastępstwo", c:"p-amber"}, przeniesienie:{n:"Przeniesienie", c:"p-violet"}};
+const FREK = {1:{s:"ob", n:"obecność", c:"p-green"}, 2:{s:"nb", n:"nieobecność nieusprawiedliwiona", c:"p-red"}, 3:{s:"u", n:"nieobecność usprawiedliwiona", c:"p-gray"},
+  4:{s:"sp", n:"spóźnienie", c:"p-amber"}, 5:{s:"su", n:"spóźnienie usprawiedliwione", c:"p-gray"}, 6:{s:"sz", n:"nieobecność z przyczyn szkolnych", c:"p-blue"}, 7:{s:"zw", n:"zwolnienie", c:"p-gray"}};
+const tid = t => `${t.id}`;
+const zrobione = () => new Set(JSON.parse(localStorage.getItem(LS.zrobione) || "[]"));
+function toggle(id){ const s = zrobione(); s.has(id) ? s.delete(id) : s.add(id); localStorage.setItem(LS.zrobione, JSON.stringify([...s])); render(); }
+const ICO = {
+  start:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>',
+  terminy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>',
+  plan:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
+  oceny:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg>',
+  wiecej:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>',
+  wiadomosci:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>'
+};
+const TABS = [["start","Start"],["terminy","Terminy"],["plan","Plan"],["oceny","Oceny"],["wiadomosci","Poczta"],["wiecej","Więcej"]];
+
+/* ---------- elementy ---------- */
+function terminRow(t, check = true){
+  const done = zrobione().has(tid(t)), ty = typ(t.typ), d = toD(t.data);
+  return `<div class="row ${done ? "done" : ""}">
+    <div class="when"><b>${d.getDate()}</b><span>${DK[d.getDay()]}</span></div>
+    <div class="grow"><div class="t">${esc(t.przedmiot)}</div>
+      <div class="m"><span class="pill ${ty.c}">${ty.n}</span> ${esc(rel(t.data))}${t.nauczyciel ? " · " + esc(t.nauczyciel) : ""}</div>
+      ${t.opis ? `<div class="desc">${esc(t.opis)}</div>` : ""}
+      ${t.zalacznik ? `<div class="m">📎 ma załącznik</div>` : ""}</div>
+    ${check ? `<button class="check ${done ? "on" : ""}" data-done="${esc(tid(t))}" aria-label="Zrobione">${done ? ICO.check : ""}</button>` : ""}
+  </div>`;
+}
+function frekLekcji(l){
+  const w = st.tygodnie[monday(l.data)];
+  const f = w?.frekwencja?.find(x => x.data === l.data && x.od === l.od);
+  return f && FREK[f.kat] ? `<span class="att ${FREK[f.kat].c}" title="${FREK[f.kat].n}">${FREK[f.kat].s}</span>` : "";
+}
+function lessonRow(l){
+  const s = l.status && STATUS[l.status];
+  const extra = [];
+  if(l.zamiast) extra.push(`zamiast: ${esc(l.zamiast)}`);
+  if(l.przeniesienie) extra.push(`przeniesiona (sala ${esc(l.przeniesienie.sala || "?")})`);
+  return `<div class="row lesson ${l.status === "odwolane" ? "cancel" : ""}">
+    <div class="time"><b>${esc(l.od)}</b><br>${esc(l.do)}</div>
+    <div class="grow"><div class="t">${esc(l.przedmiot)} ${frekLekcji(l)}</div>
+      <div class="m">s. ${esc(l.sala || "–")} · ${esc(l.nauczyciel || "")}${l.grupa ? " · " + esc(l.grupa) : ""}</div>
+      ${extra.length ? `<div class="m">${extra.join(" · ")}</div>` : ""}
+      ${(l.info || []).map(i => `<div class="desc" style="font-size:14px">ℹ️ ${esc(i)}</div>`).join("")}</div>
+    ${s ? `<span class="pill ${s.c}">${s.n}</span>` : ""}</div>`;
+}
+const lekcjeDnia = s => (st.tygodnie[monday(s)]?.lekcje || []).filter(l => l.data === s);
+function nastepnyDzienNauki(){
+  const t = today(), h = new Date().getHours();
+  const dni = Object.values(st.tygodnie).flatMap(w => w.lekcje.map(l => l.data));
+  const uniq = [...new Set(dni)].sort();
+  return uniq.find(d => d > t || (d === t && h < 15)) || null;
+}
+
+/* ---------- widoki ---------- */
+function vStart(){
+  let h = "";
+  const t = today();
+  const wolne = wolneDnia(t);
+  const pending = (D.usprawiedliwienia || []).filter(u => u.status === 0);
+  const nieuspr = Object.values(st.tygodnie).flatMap(w => w.frekwencja).filter(f => f.kat === 2 && !pending.some(p => p.data === f.data && p.od === f.od));
+  const nowe = noweOceny();
+  const nd = nastepnyDzienNauki();
+  const up = D.terminy.filter(x => diff(x.data) >= 0 && diff(x.data) <= 14 && !zrobione().has(tid(x)));
+
+  if(wolne) h += `<div class="banner b-info">🎄 ${esc(wolne.nazwa)} – do ${krotko(wolne.do)}</div>`;
+  if(nd){
+    const ls = lekcjeDnia(nd), zm = ls.filter(l => l.status).length;
+    const first = ls.find(l => l.status !== "odwolane");
+    h += `<div class="card"><h2><span>${nd === t ? "Dziś" : rel(nd) === "jutro" ? "Jutro" : DNI[toD(nd).getDay()]} · ${krotko(nd)}</span><button data-goplan="${nd}">Plan →</button></h2>
+      ${first ? `<div class="hero"><div class="num">${esc(first.od)}</div><div class="grow"><div class="t">Start: ${esc(first.przedmiot)}</div><div class="m">${ls.filter(l => l.status !== "odwolane").length} lekcji, koniec ${esc(ls.filter(l => l.status !== "odwolane").at(-1).do)} · sala ${esc(first.sala)}</div></div></div>` : `<div class="empty">Wszystkie lekcje odwołane</div>`}
+      ${zm ? `<div class="banner b-warn" style="margin-bottom:0">⚠️ ${zm} ${zm === 1 ? "zmiana" : zm < 5 ? "zmiany" : "zmian"} w planie: ${ls.filter(l => l.status).map(l => `${esc(l.przedmiot)} (${STATUS[l.status].n.toLowerCase()})`).join(", ")}</div>` : ""}
+    </div>`;
+  }
+  if(nowe.length){
+    h += `<div class="card"><h2><span>Nowe oceny (${nowe.length})</span><button data-act="seen">Oznacz jako widziane</button></h2>
+      ${nowe.slice(0, 8).map(g => `<div class="row"><span class="g ${gCls(g)}">${esc(g.wpis)}</span><div class="grow"><div class="t">${esc(g.przedmiot)}</div><div class="m">${esc(g.kolumna || g.kategoria || "")} · waga ${g.waga} · ${esc(g.data)}</div></div></div>`).join("")}</div>`;
+  }
+  h += `<div class="card"><h2><span>Najbliższe 2 tygodnie</span><button data-tab="terminy">Wszystkie →</button></h2>
+    ${up.length ? up.map(x => terminRow(x)).join("") : `<div class="empty">Nic do zrobienia 🎉</div>`}</div>`;
+  if(pending.length || nieuspr.length){
+    h += `<div class="card"><h2>Nieobecności</h2>
+      ${nieuspr.map(f => `<div class="row"><div class="grow"><div class="t">${esc(f.przedmiot)}</div><div class="m">${dlugo(f.data)} · ${esc(f.od)}</div></div><button class="pill p-red" style="border:0;padding:8px 12px" data-uspr="${f.data}|${f.nr}">Usprawiedliw</button></div>`).join("")}
+      ${pending.map(u => { const f = Object.values(st.tygodnie).flatMap(w => w?.frekwencja || []).find(x => x.data === u.data && x.od === u.od);
+        return `<div class="row"><div class="grow"><div class="t">${f ? esc(f.przedmiot) : u.nr ? `Lekcja ${u.nr}` : "Cały dzień"} ${u.od ? `<span class="m">${esc(u.od)}</span>` : ""}</div><div class="m">${dlugo(u.data)}</div></div><span class="pill p-amber">usprawiedliwienie czeka</span></div>`; }).join("")}</div>`;
+  }
+  const tb = D.tablica || {};
+  const info = [];
+  if(tb.szczesliwyNumer) info.push(`<div class="stat"><span>Szczęśliwy numerek</span><b>${esc(typeof tb.szczesliwyNumer === "object" ? (tb.szczesliwyNumer.numer ?? JSON.stringify(tb.szczesliwyNumer)) : tb.szczesliwyNumer)}</b></div>`);
+  if(D.wiadomosciNieodczytane) info.push(`<div class="stat"><span>Nieprzeczytane wiadomości</span><b>${D.wiadomosciNieodczytane}</b></div>`);
+  for(const w of tb.wazne || []) info.push(`<div class="stat"><span>Ważne</span><b>${esc(w.tresc || w.opis || JSON.stringify(w))}</b></div>`);
+  for(const o of tb.ogloszenia || []) info.push(`<div class="stat"><span>Ogłoszenie</span><b>${esc(o)}</b></div>`);
+  if(info.length) h += `<div class="card"><h2>Tablica</h2>${info.join("")}</div>`;
+  return h;
+}
+
+function vTerminy(){
+  const past = st.terminy === "minione";
+  const list = D.terminy.filter(x => past ? diff(x.data) < 0 : diff(x.data) >= 0).sort((a,b) => past ? b.data.localeCompare(a.data) : a.data.localeCompare(b.data));
+  let h = `<div class="seg"><button data-seg="nadchodzace" class="${!past ? "on" : ""}">Nadchodzące</button><button data-seg="minione" class="${past ? "on" : ""}">Minione (3 tyg.)</button></div>`;
+  if(!list.length) return h + `<div class="card"><div class="empty">${past ? "Brak wpisów." : "Brak zapowiedzianych sprawdzianów i zadań."}</div></div>`;
+  const groups = {};
+  for(const x of list) (groups[monday(x.data)] ||= []).push(x);
+  for(const [mon, xs] of Object.entries(groups))
+    h += `<div class="card"><h2>Tydzień ${krotko(mon)} – ${krotko(addD(mon, 6))}</h2>${xs.map(x => terminRow(x, !past)).join("")}</div>`;
+  return h;
+}
+
+function vPlan(){
+  const mon = st.tydzien || monday(nastepnyDzienNauki() || today());
+  st.tydzien = mon;
+  const w = st.tygodnie[mon];
+  let h = `<div class="weeknav"><button data-week="-7" aria-label="Poprzedni tydzień">‹</button><span>${krotko(mon)} – ${krotko(addD(mon, 6))}</span><button data-week="7" aria-label="Następny tydzień">›</button></div>`;
+  if(!w){ ladujTydzien(mon); return h + `<div class="skel"></div><div class="skel"></div><div class="skel"></div>`; }
+  if(w.blad) return h + `<div class="banner b-err">${esc(w.blad)}</div>`;
+  const dni = [0,1,2,3,4].map(i => addD(mon, i));
+  if(!st.dzien || monday(st.dzien) !== mon) st.dzien = dni.find(d => d >= today() && w.lekcje.some(l => l.data === d)) || dni.find(d => w.lekcje.some(l => l.data === d)) || dni[0];
+  h += `<div class="chips">${dni.map(d => {
+    const ls = w.lekcje.filter(l => l.data === d), zm = ls.filter(l => l.status).length, free = !ls.length;
+    return `<button class="chip ${d === st.dzien ? "on" : ""} ${free ? "free" : ""}" data-day="${d}">${DK[toD(d).getDay()]} ${toD(d).getDate()}<small>${free ? "wolne" : zm ? `${zm} zm.` : `${ls.length} lekcji`}</small></button>`;
+  }).join("")}</div>`;
+  const ls = w.lekcje.filter(l => l.data === st.dzien);
+  const wl = wolneDnia(st.dzien);
+  if(wl) h += `<div class="banner b-info">${esc(wl.nazwa)}</div>`;
+  const ts = D.terminy.filter(x => x.data === st.dzien);
+  if(ts.length) h += `<div class="card"><h2>Tego dnia</h2>${ts.map(x => terminRow(x, false)).join("")}</div>`;
+  h += `<div class="card"><h2>${dlugo(st.dzien)}</h2>${ls.length ? ls.map(lessonRow).join("") : `<div class="empty">Brak lekcji</div>`}</div>`;
+  h += `<p class="m">ob – obecny, nb – nieobecny, u – usprawiedliwiona, sp – spóźnienie, sz – przyczyny szkolne</p>`;
+  return h;
+}
+async function ladujTydzien(mon){
+  if(st.tygodnie[mon] || laduje.has(mon)) return;
+  laduje.add(mon);
+  try{ st.tygodnie[mon] = await api("/api/plan?od=" + mon); }
+  catch(e){ st.tygodnie[mon] = {blad:e.message, lekcje:[], frekwencja:[]}; }
+  finally{ laduje.delete(mon); }
+  if(tab === "plan") render();
+}
+
+function vOceny(){
+  const subj = D.oceny.filter(p => p.przedmiot !== "Zachowanie" && p.oceny.length + (p.okresowa ? 1 : 0) > 0);
+  const okr = subj.map(p => val(p.okresowa)).filter(v => v != null);
+  const sr = subj.map(p => srednia(p.oceny)).filter(v => v != null);
+  const zach = D.oceny.find(p => p.przedmiot === "Zachowanie");
+  const nowe = new Set(noweOceny().map(g => g.id));
+  let h = `<div class="card" style="display:flex;gap:16px;align-items:center">
+    <div class="grow"><div class="big">${okr.length ? (okr.reduce((a,b)=>a+b,0)/okr.length).toFixed(2) : sr.length ? (sr.reduce((a,b)=>a+b,0)/sr.length).toFixed(2) : "–"}</div>
+    <div class="m">${okr.length ? "średnia ocen śródrocznych" : "średnia ze średnich"} · okres ${D.okres?.numer ?? ""}</div></div>
+    ${zach ? `<div style="text-align:right"><div class="t">${esc(zach.okresowa || zach.proponowana || "–")}</div><div class="m">zachowanie${zach.punkty ? " · " + esc(zach.punkty) : ""}</div></div>` : ""}</div>`;
+  for(const p of subj){
+    const s = srednia(p.oceny);
+    h += `<div class="card"><div class="subj"><div class="t">${esc(p.przedmiot)}</div>
+      <div style="text-align:right;white-space:nowrap">${p.okresowa ? `<span class="m">śródr.</span> <b style="font-size:20px">${esc(p.okresowa)}</b>` : p.proponowana ? `<span class="m">przewid.</span> <b style="font-size:20px">${esc(p.proponowana)}</b>` : ""}</div></div>
+      <div class="m">${s != null ? `średnia ${p.wazona ? "ważona" : ""} <b style="color:var(--ink)">${s.toFixed(2)}</b>` : "brak ocen liczbowych"} · ${p.oceny.length} wpisów</div>
+      <div class="grades">${p.oceny.map((g, i) => `<button class="g ${gCls(g)} ${g.poprawiona ? "old" : ""} ${nowe.has(gid(p.przedmiot, g)) ? "new" : ""}" data-grade="${esc(p.przedmiot)}|${i}">${esc(g.wpis)}${g.waga > 1 ? `<sup>×${g.waga}</sup>` : ""}</button>`).join("")}</div></div>`;
+  }
+  h += `<p class="m">Dotknij ocenę, by zobaczyć szczegóły. Średnia ważona liczona jak w dzienniku: „+” = +0,5, „−” = −0,25; oceny z wagą 0, punkty, % i poprawione pomijane.</p>`;
+  return h;
+}
+function pokazOcene(przedmiot, i){
+  const p = D.oceny.find(x => x.przedmiot === przedmiot), g = p.oceny[i];
+  sheet(`<div style="display:flex;gap:14px;align-items:center;margin-bottom:10px"><span class="g ${gCls(g)}" style="font-size:26px;min-width:64px;padding:12px">${esc(g.wpis)}</span>
+    <div><div class="t" style="font-size:18px">${esc(p.przedmiot)}</div><div class="m">${esc(g.data)}</div></div></div>
+    ${g.kolumna ? `<div class="desc" style="font-size:17px;margin-bottom:10px">${esc(g.kolumna)}</div>` : ""}
+    <div class="stat"><span>Kategoria</span><b>${esc(g.kategoria || "–")}</b></div>
+    <div class="stat"><span>Waga</span><b>${g.waga}</b></div>
+    <div class="stat"><span>Nauczyciel</span><b>${esc((g.nauczyciel || "").replace(/\s*\[.*\]$/, ""))}</b></div>
+    ${g.poprawiona ? `<div class="stat"><span>Status</span><b>poprawiona (nie liczy się do średniej)</b></div>` : ""}`);
+}
+
+function vWiecej(){
+  const f = D.frekwencja || {}, S = {}; for(const s of f.statystyki || []) S[s.kat] = s;
+  const mies = [9,10,11,12,1,2,3,4,5,6];
+  const naMies = m => { const g = k => S[k]?.miesiace?.find(x => x.miesiac === m)?.wartosc || 0; const ob = g(1) + g(4) + g(5), wsz = ob + g(2) + g(3) + g(7); return {ob, wsz, p: wsz ? 100*ob/wsz : null}; };
+  const bars = mies.map(m => ({m, ...naMies(m)})).filter(x => x.wsz);
+  const max = Math.max(1, ...bars.map(b => b.wsz));
+  const R = ["","I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII"];
+  let h = `<div class="card"><h2>Frekwencja</h2>
+    <div style="display:flex;align-items:flex-end;gap:12px"><div class="big">${f.procent != null ? String(f.procent).replace(".", ",") + "%" : "–"}</div><div class="m">od początku roku</div></div>
+    ${bars.length ? `<div class="bars">${bars.map(b => `<div class="bar"><span>${Math.round(b.p)}%</span><div style="height:${Math.max(6, 80*b.wsz/max)}px"></div>${R[b.m]}</div>`).join("")}</div>` : ""}
+    <div style="margin-top:12px">${[1,2,3,6,4,5,7].filter(k => S[k]).map(k => `<div class="stat"><span>${FREK[k].n[0].toUpperCase() + FREK[k].n.slice(1)}</span><b>${S[k].razem}</b></div>`).join("")}</div>
+    <button class="btn sec" style="margin-top:12px" data-uspr="${today()}|">Usprawiedliw nieobecność</button></div>`;
+
+  const uw = [...(D.uwagi || [])].sort((a,b) => b.data.localeCompare(a.data));
+  h += `<div class="card"><h2>Pochwały i uwagi</h2>${uw.length ? uw.map(u => `<div class="row"><div class="grow"><div class="t">${esc(u.kategoria)}</div><div class="m">${krotko(u.data)} · ${esc(u.autor)}</div><div class="desc">${esc(u.tresc)}</div></div>
+    ${u.punkty != null ? `<span class="pill ${u.punkty >= 0 ? "p-green" : "p-red"}">${u.punkty > 0 ? "+" : ""}${u.punkty} pkt</span>` : ""}</div>`).join("") : `<div class="empty">Brak wpisów</div>`}</div>`;
+
+  const wolne = (D.dniWolne || []).filter(w => w.do >= today() && w.od !== w.do || (w.od >= today() && w.od === w.do));
+  if(wolne.length) h += `<div class="card"><h2>Dni wolne</h2>${wolne.slice(0, 8).map(w => `<div class="stat"><span>${esc(w.nazwa)}</span><b>${w.od === w.do ? krotko(w.od) : `${krotko(w.od)} – ${krotko(w.do)}`}</b></div>`).join("")}</div>`;
+
+  const tb = D.tablica || {};
+  h += `<div class="card"><h2>Klasa</h2>
+    <div class="stat"><span>Uczeń</span><b>${esc(D.uczen?.imie)} · ${esc(D.uczen?.klasa)}</b></div>
+    <div class="stat"><span>Wychowawca</span><b>${esc((tb.wychowawcy || []).join(", ") || "–")}</b></div>
+    <div class="stat"><span>Dyżurni</span><b>${esc((tb.dyzurni || []).join(", ") || "–")}</b></div>
+    <div class="stat"><span>Okres ${D.okres?.numer ?? ""}</span><b>${D.okres ? `${krotko(D.okres.od)} – ${krotko(D.okres.do)}` : "–"}</b></div></div>`;
+
+  h += `<div class="card"><h2>Aplikacja</h2>
+    <div class="stat"><span>Dane pobrane</span><b>${temu(D.czas)}</b></div>
+    <button class="btn sec" style="margin-top:10px" data-act="force">Pobierz wszystko od nowa</button>
+    <button class="btn sec" style="margin-top:10px;color:var(--red)" data-act="logout">Wyloguj z tego telefonu</button></div>`;
+  return h;
+}
+
+/* ---------- wiadomości ---------- */
+const osoba = s => String(s || "").replace(/\s*\[[^\]]*\]/g, "").replace(/\s+-\s+[A-Z]\s+-\s+\(\d+\)/g, "").trim();
+// Treść przychodzi jako HTML – zamieniamy ją na zwykły tekst, żeby nic z wiadomości nie mogło się uruchomić.
+function naTekst(html){
+  const d = new DOMParser().parseFromString(html, "text/html");
+  d.querySelectorAll("script,style").forEach(x => x.remove());
+  d.querySelectorAll("br").forEach(x => x.replaceWith("\n"));
+  d.querySelectorAll("li").forEach(x => x.prepend("• "));
+  d.querySelectorAll("p,div,li,tr,h1,h2,h3").forEach(x => x.append("\n"));
+  return d.body.textContent.replace(/\n{3,}/g, "\n\n").trim();
+}
+async function ladujWiad(dalej = false){
+  if(W.laduje) return;
+  const f = W.folder, mam = dalej ? W[f] || [] : [];
+  W.laduje = true; W.blad = null;
+  try{
+    const l = await api(`/api/wiadomosci?folder=${f}&po=${mam.at(-1)?.id || 0}`);
+    W[f] = mam.concat(l); W.koniec[f] = l.length < 50;
+  }catch(e){ W.blad = e.message; if(e.auth) return pokazLock(e.message); }
+  finally{ W.laduje = false; }
+  if(tab === "wiadomosci") render();
+}
+function vWiadomosci(){
+  const f = W.folder, l = W[f];
+  let h = `<button class="btn" data-act="nowa">Napisz wiadomość</button><div class="seg"><button data-folder="odebrane" class="${f === "odebrane" ? "on" : ""}">Odebrane</button><button data-folder="wyslane" class="${f === "wyslane" ? "on" : ""}">Wysłane</button></div>`;
+  if(W.blad) return h + `<div class="banner b-err">${esc(W.blad)}<button class="btn" data-act="wiad">Spróbuj ponownie</button></div>`;
+  if(!l){ ladujWiad(); return h + `<div class="skel"></div><div class="skel"></div><div class="skel"></div>`; }
+  if(!l.length) return h + `<div class="card"><div class="empty">Brak wiadomości</div></div>`;
+  h += `<div class="card">${l.map(w => `<button class="row msg ${f === "odebrane" && !w.przeczytana ? "unread" : ""}" data-msg="${esc(w.klucz)}"><span class="grow"><span class="t">${esc(w.temat || "(bez tematu)")}</span><span class="m">${esc(osoba(w.kto))} · ${krotko(w.data.slice(0,10))}${w.zalaczniki ? " · 📎" : ""}</span></span></button>`).join("")}</div>`;
+  if(!W.koniec[f]) h += `<button class="btn sec" data-act="wiecejWiad">Starsze wiadomości</button>`;
+  return h;
+}
+let otwierana = null, czytana = null;
+async function pokazWiad(klucz){
+  otwierana = klucz;
+  sheet(`<div class="skel"></div><div class="skel"></div>`);
+  try{
+    const w = await api("/api/wiadomosc?klucz=" + encodeURIComponent(klucz));
+    const x = (W.odebrane || []).find(x => x.klucz === klucz);
+    if(x && !x.przeczytana){ x.przeczytana = true; if(D.wiadomosciNieodczytane) D.wiadomosciNieodczytane--; render(); }
+    if(otwierana !== klucz) return;
+    sheet(`<div class="t" style="font-size:19px">${esc(w.temat)}</div>
+      <div class="m" style="margin:4px 0 14px">${esc(osoba(w.nadawca))} → ${esc(w.odbiorcy.map(osoba).join(", "))}<br>${dlugo(w.data.slice(0,10))}, ${w.data.slice(11,16)}</div>
+      <div class="msgbody">${esc(naTekst(w.tresc))}</div>
+      ${w.zalaczniki.length ? `<div class="m" style="margin-top:14px">📎 Załączniki: ${esc(w.zalaczniki.map(z => z.nazwaPliku || z.nazwa || "plik").join(", "))}</div>` : ""}
+      ${W.folder === "odebrane" ? `<button class="btn" style="margin-top:18px" data-act="odpowiedz">Odpowiedz</button>` : ""}`);
+    czytana = w;
+  }catch(e){ if(otwierana === klucz) sheet(`<div class="banner b-err">${esc(e.message)}</div>`); }
+}
+
+/* ---------- wysyłanie (wspólne) ---------- */
+// Szkic zostaje w pamięci, gdy okno się zamknie. Identyfikator szkicu pilnuje, żeby nic nie poszło dwa razy.
+let N = null, U = null, adresaci = null;
+const uuid = () => crypto.randomUUID();
+const bladHtml = b => b ? `<div class="banner b-err">${esc(b)}</div>` : "";
+async function wyslij(szkic, path, body, rysuj, sukces){
+  if(szkic.trwa) return;
+  szkic.trwa = true; szkic.blad = null; rysuj();
+  try{
+    await api(path, {method:"POST", body:JSON.stringify({id:szkic.id, ...body})});
+    szkic.trwa = false; sukces();
+  }catch(e){
+    szkic.trwa = false;
+    if(e.auth){ zamknij(); return pokazLock(e.message); }
+    // Brak odpowiedzi serwera (np. zerwana sieć): ten sam identyfikator pozwala bezpiecznie ponowić.
+    szkic.blad = e instanceof TypeError ? "Brak połączenia. Możesz ponowić – nic nie pójdzie podwójnie." : e.message;
+    rysuj();
+  }
+}
+function zamknij(){ otwierana = null; $("#sheet").classList.add("hidden"); }
+const przyciski = (s, akcja, napis) => s.trwa ? `<button class="btn" disabled>Wysyłam…</button>`
+  : `<button class="btn" data-act="${akcja}">${napis}</button><button class="btn sec" data-act="popraw">Popraw</button>`;
+
+/* ---------- nowa wiadomość ---------- */
+async function nowaWiad(od = null){
+  if(od || !N) N = {id:uuid(), do:[], szukaj:"", temat:od ? (/^re:/i.test(od.temat) ? od.temat : "RE: " + od.temat) : "", tresc:"", krok:"pisz", blad:null};
+  otwierana = null; const s = N; s.krok = "pisz"; rysujN();
+  if(!adresaci){
+    try{ adresaci = await api("/api/adresaci"); }
+    catch(e){ if(e.auth){ zamknij(); return pokazLock(e.message); } s.blad = "Nie udało się pobrać listy adresatów: " + e.message; }
+  }
+  if(od && adresaci){
+    const a = adresaci.find(a => a.nazwa === od.nadawca);
+    if(a) s.do = [a]; else s.blad = "Nie znaleziono nadawcy na liście adresatów – wybierz ręcznie.";
+  }
+  if(N === s && !$("#sheet").classList.contains("hidden")) rysujN();
+}
+const bezOgonkow = s => s.toLowerCase().replace(/ł/g, "l").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+function listaAdr(){
+  const q = bezOgonkow(N.szukaj.trim()); if(!q) return "";
+  if(!adresaci) return `<div class="m">Wczytuję listę…</div>`;
+  const l = adresaci.filter(a => bezOgonkow(a.nazwa).includes(q) && !N.do.includes(a)).slice(0, 20);
+  return l.length ? `<div class="lista">${l.map(a => `<button data-adr="${esc(a.klucz)}">${esc(osoba(a.nazwa))}</button>`).join("")}</div>` : `<div class="m">Nikogo nie znaleziono</div>`;
+}
+function rysujN(){
+  if(N.krok === "sprawdz") return sheet(`<div class="t" style="font-size:19px">Wysłać tę wiadomość?</div>
+    <div class="stat"><span>Do</span><b>${esc(N.do.map(a => osoba(a.nazwa)).join(", "))}</b></div>
+    <div class="stat"><span>Temat</span><b>${esc(N.temat)}</b></div>
+    <div class="msgbody" style="margin:12px 0 18px">${esc(N.tresc)}</div>${bladHtml(N.blad)}${przyciski(N, "wyslijN", "Wyślij")}`);
+  sheet(`<div class="t" style="font-size:19px">Nowa wiadomość</div>
+    <div class="wybor">${N.do.map(a => `<button class="chip on" data-usun="${esc(a.klucz)}">${esc(osoba(a.nazwa))} ✕</button>`).join("")}</div>
+    <label class="pole">Do<input data-n="szukaj" value="${esc(N.szukaj)}" placeholder="Wpisz nazwisko" autocomplete="off"></label><div id="adr">${listaAdr()}</div>
+    <label class="pole">Temat<input data-n="temat" maxlength="250" value="${esc(N.temat)}"></label>
+    <label class="pole">Treść<textarea data-n="tresc" maxlength="10000">${esc(N.tresc)}</textarea></label>
+    ${bladHtml(N.blad)}<button class="btn" data-act="dalejN">Dalej</button><button class="btn sec" data-act="usunN">Usuń szkic</button>`);
+}
+
+/* ---------- usprawiedliwienie ---------- */
+async function noweUspr(data, nr = null){
+  otwierana = null;
+  U = {id:uuid(), data, lekcje:nr ? [nr] : null, tresc:U?.tresc || "", krok:"pisz", info:null, blad:null};
+  await ladujU();
+}
+async function ladujU(){
+  const s = U, d = U.data; s.info = null; rysujU();
+  try{ const i = await api("/api/usprawiedliwienia?data=" + d); if(U !== s || s.data !== d) return; s.info = i; }
+  catch(e){ if(e.auth){ zamknij(); return pokazLock(e.message); } if(U !== s || s.data !== d) return; s.blad = e.message; }
+  if(!$("#sheet").classList.contains("hidden")) rysujU();
+}
+const opisU = () => U.lekcje === null ? "cały dzień" : "lekcje: " + [...U.lekcje].sort((a,b) => a-b).map(n => { const p = U.info?.pory.find(p => p.nr === n); return p ? `${n} (${p.od})` : n; }).join(", ");
+function rysujU(){
+  const i = U.info;
+  if(U.krok === "sprawdz") return sheet(`<div class="t" style="font-size:19px">Wysłać usprawiedliwienie?</div>
+    <div class="stat"><span>Dzień</span><b>${dlugo(U.data)}</b></div><div class="stat"><span>Zakres</span><b>${esc(opisU())}</b></div>
+    <div class="msgbody" style="margin:12px 0 18px">${esc(U.tresc)}</div>${bladHtml(U.blad)}${przyciski(U, "wyslijU", "Wyślij do wychowawcy")}`);
+  const ST = {0:"czeka na wychowawcę", 1:"zatwierdzone"};
+  const wys = (i?.wyslane || []).map(w => `${w.nr ? "lekcja " + w.nr : "cały dzień"} – ${ST[w.status] || "rozpatrzone"}`);
+  sheet(`<div class="t" style="font-size:19px">Usprawiedliwienie</div>
+    <label class="pole">Dzień<input type="date" data-u="data" value="${U.data}"></label>
+    ${i && !i.aktywne ? `<div class="banner b-warn">Szkoła wyłączyła usprawiedliwianie przez dziennik.</div>` : ""}
+    ${wys.length ? `<div class="banner b-info">Już wysłane: ${esc(wys.join(", "))}</div>` : ""}
+    <div class="wybor"><button class="chip ${U.lekcje === null ? "on" : ""}" data-lek="0">Cały dzień</button>
+    ${i ? i.pory.map(p => { const f = i.frekwencja.find(f => f.nr === p.nr); return `<button class="chip ${U.lekcje?.includes(p.nr) ? "on" : ""}" data-lek="${p.nr}">${p.nr}. ${esc(p.od)}${f ? `<small>${esc(f.przedmiot)}${FREK[f.kat] ? " · " + FREK[f.kat].s : ""}</small>` : ""}</button>`; }).join("") : `<span class="m">Wczytuję lekcje…</span>`}</div>
+    <label class="pole">Treść<textarea data-u="tresc" maxlength="1000" placeholder="Powód nieobecności">${esc(U.tresc)}</textarea></label>
+    ${bladHtml(U.blad)}<button class="btn" data-act="dalejU" ${i && i.aktywne ? "" : "disabled"}>Dalej</button>`);
+}
+document.addEventListener("input", e => {
+  const d = e.target.dataset;
+  if(d.n && N){ N[d.n] = e.target.value; if(d.n === "szukaj") $("#adr").innerHTML = listaAdr(); }
+  else if(d.u === "tresc" && U) U.tresc = e.target.value;
+});
+document.addEventListener("change", e => {
+  if(e.target.dataset.u === "data" && U && e.target.value){ U.data = e.target.value; U.lekcje = null; U.blad = null; ladujU(); }
+});
+function klikWysylka(d){
+  if(d.act === "nowa") nowaWiad();
+  else if(d.act === "odpowiedz") nowaWiad(czytana);
+  else if(d.adr){ N.do.push(adresaci.find(a => a.klucz === d.adr)); N.szukaj = ""; rysujN(); }
+  else if(d.usun){ N.do = N.do.filter(a => a.klucz !== d.usun); rysujN(); }
+  else if(d.act === "usunN"){ N = null; zamknij(); }
+  else if(d.act === "dalejN"){
+    N.blad = !N.do.length ? "Wybierz adresata z listy." : N.do.length > 10 ? "Najwyżej 10 adresatów." : !N.temat.trim() ? "Wpisz temat." : !N.tresc.trim() ? "Wpisz treść." : null;
+    if(!N.blad) N.krok = "sprawdz"; rysujN();
+  }
+  else if(d.act === "wyslijN") wyslij(N, "/api/napisz", {adresaci:N.do.map(a => a.klucz), temat:N.temat, tresc:N.tresc}, rysujN, () => {
+    N = null; W.wyslane = null; sheet(`<div class="banner b-info">Wiadomość wysłana ✓</div>`); if(tab === "wiadomosci") render(); });
+  else if(d.uspr){ const [data, nr] = d.uspr.split("|"); noweUspr(data, +nr || null); }
+  else if(d.lek){
+    const n = +d.lek;
+    if(!n) U.lekcje = null;
+    else { const l = U.lekcje || []; U.lekcje = l.includes(n) ? l.filter(x => x !== n) : [...l, n]; if(!U.lekcje.length) U.lekcje = null; }
+    rysujU();
+  }
+  else if(d.act === "dalejU"){ U.blad = U.tresc.trim() ? null : "Wpisz powód nieobecności."; if(!U.blad) U.krok = "sprawdz"; rysujU(); }
+  else if(d.act === "wyslijU") wyslij(U, "/api/usprawiedliw", {data:U.data, lekcje:U.lekcje, tresc:U.tresc}, rysujU, () => {
+    U = null; sheet(`<div class="banner b-info">Usprawiedliwienie wysłane ✓ Czeka na wychowawcę.</div>`); odswiez(true); });
+  else if(d.act === "popraw"){ // po poprawce to nowa wysyłka, więc dostaje nowy identyfikator
+    const s = $("[data-act=wyslijN]") ? N : U; s.krok = "pisz"; s.blad = null; s.id = uuid(); s === N ? rysujN() : rysujU(); }
+  else return false;
+  return true;
+}
+
+/* ---------- render ---------- */
+const VIEWS = {start:vStart, terminy:vTerminy, plan:vPlan, oceny:vOceny, wiadomosci:vWiadomosci, wiecej:vWiecej};
+const TITLES = {terminy:"Terminy", plan:"Plan lekcji", oceny:"Oceny", wiadomosci:"Wiadomości", wiecej:"Więcej"};
+function render(){
+  const imie = (D.uczen?.imie || "").split(" ")[0];
+  $("#title").textContent = TITLES[tab] || (imie ? `Cześć, ${imie}` : "Dziennik");
+  $("#subtitle").textContent = `${tab === "start" ? dlugo(today()) + " · " : ""}aktualizacja ${temu(D.czas)}${D.zCache ? "" : ""}`;
+  let top = "";
+  if(blad){
+    const zab = ["captcha","haslo","zablokowane","format"].includes(blad.kod);
+    top = `<div class="banner ${zab ? "b-err" : "b-warn"}">${esc(blad.msg)}${zab ? `<button class="btn" data-act="unlock">Spróbuj ponownie się zalogować</button>` : ""}</div>`;
+  }
+  $("#view").innerHTML = top + VIEWS[tab]();
+  const n = noweOceny().length;
+  $("#nav").innerHTML = TABS.map(([k,l]) => `<button data-tab="${k}" class="${k === tab ? "on" : ""}">${ICO[k]}${k === "oceny" && n ? `<span class="dot">${n}</span>` : ""}${k === "wiadomosci" && D.wiadomosciNieodczytane ? `<span class="dot">${D.wiadomosciNieodczytane}</span>` : ""}${l}</button>`).join("");
+}
+function sheet(html){ $("#sheetBody").innerHTML = html; $("#sheet").classList.remove("hidden"); }
+document.addEventListener("click", e => {
+  if(e.target.id === "sheet"){ if(!N?.trwa && !U?.trwa) zamknij(); return; }
+  const b = e.target.closest("[data-tab],[data-done],[data-seg],[data-day],[data-week],[data-grade],[data-act],[data-goplan],[data-folder],[data-msg],[data-adr],[data-usun],[data-lek],[data-uspr],#refresh");
+  if(!b) return;
+  const d = b.dataset;
+  if(klikWysylka(d)) return;
+  if(b.id === "refresh"){ W.odebrane = W.wyslane = null; odswiez(true); }
+  else if(d.folder){ W.folder = d.folder; W.blad = null; render(); }
+  else if(d.msg) pokazWiad(d.msg);
+  else if(d.act === "wiad"){ W.blad = null; render(); }
+  else if(d.act === "wiecejWiad"){ b.disabled = true; b.textContent = "Wczytuję…"; ladujWiad(true); }
+  else if(d.tab){ tab = d.tab; history.replaceState(null, "", "#" + tab); render(); scrollTo(0,0); }
+  else if(d.done) toggle(d.done);
+  else if(d.seg){ st.terminy = d.seg; render(); }
+  else if(d.day){ st.dzien = d.day; render(); }
+  else if(d.week){ st.tydzien = addD(st.tydzien, +d.week); st.dzien = null; render(); }
+  else if(d.goplan){ st.tydzien = monday(d.goplan); st.dzien = d.goplan; tab = "plan"; render(); scrollTo(0,0); }
+  else if(d.grade){ const i = d.grade.lastIndexOf("|"); pokazOcene(d.grade.slice(0, i), +d.grade.slice(i+1)); }
+  else if(d.act === "seen") oznaczWidziane();
+  else if(d.act === "force") odswiez(true);
+  else if(d.act === "unlock") odblokuj();
+  else if(d.act === "logout" && confirm("Wylogować aplikację na tym telefonie?")){ Object.values(LS).forEach(k => localStorage.removeItem(k)); location.reload(); }
+});
+
+/* ---------- start ---------- */
+function pokazLock(msg){
+  $("#app").classList.add("hidden"); $("#lock").classList.remove("hidden");
+  $("#lockErr").innerHTML = esc(msg || "") +
+    (blad && ["captcha","haslo","zablokowane"].includes(blad.kod) && localStorage.getItem(LS.haslo) ? `<button class="btn sec" style="margin-top:12px" data-act="unlock">Spróbuj ponownie się zalogować</button>` : "");
+}
+function pokazApp(){
+  $("#lock").classList.add("hidden"); $("#app").classList.remove("hidden");
+  render();
+}
+$("#lockForm").onsubmit = async ev => {
+  ev.preventDefault();
+  localStorage.setItem(LS.haslo, $("#pw").value);
+  $("#lockErr").textContent = "Łączę z dziennikiem… (pierwsze logowanie może potrwać kilkanaście sekund)";
+  await odswiez();
+};
+(function init(){
+  const h = location.hash.slice(1); if(VIEWS[h]) tab = h;
+  if(!API) return pokazLock("Brak adresu serwera w config.js.");
+  if(!localStorage.getItem(LS.haslo)) return pokazLock();
+  const c = localStorage.getItem(LS.dane);
+  if(c){ D = JSON.parse(c); for(const w of D.tygodnie || []) st.tygodnie[w.od] = w; pokazApp(); }
+  odswiez();
+  document.addEventListener("visibilitychange", () => { if(!document.hidden && D && Date.now() - Date.parse(D.czas) > 5*60e3) odswiez(); });
+})();
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>

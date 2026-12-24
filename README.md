@@ -1,9 +1,9 @@
-# Dziennik – aplikacja na telefon
+# Dziennik – usprawiedliwienia i wiadomości
 
-Mobilna aplikacja do dziennika eduVULCAN: plan lekcji ze zmianami, sprawdziany i zadania z opisami,
-oceny z wagami i średnią ważoną, nowe oceny, frekwencja, nieobecności, uwagi i dni wolne.
+Mobilna aplikacja do dwóch rzeczy z dziennika eduVULCAN:
 
-Dane pobiera na żywo serwer na Cloudflare Workers (folder `worker` obok tego repozytorium). W tym repozytorium
+- usprawiedliwianie nieobecności: zaległych i przyszłych, całych dni albo pojedynczych lekcji, kilku dni naraz,
+- czytanie i wysyłanie wiadomości.
+
+Z dziennikiem łączy się serwer na Cloudflare Workers (folder `worker` obok tego repozytorium). W tym repozytorium
 nie ma żadnych danych ucznia ani haseł. Dostęp do serwera chroni hasło aplikacji.
-
-Wdrożenie i aktualizacja: `wdroz.ps1` w folderze nadrzędnym.

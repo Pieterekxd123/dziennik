@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="ikona-180.png">
 <script src="config.js"></script>
 <style>
-:root{
+:root{ color-scheme:light dark;
   --bg:#f4f5f8; --card:#fff; --ink:#111827; --mute:#6b7280; --line:#e5e7eb;
   --acc:#2563eb; --acc-soft:#dbeafe;
   --red:#dc2626; --red-soft:#fee2e2; --blue:#2563eb; --blue-soft:#dbeafe;
@@ -87,17 +87,22 @@ nav .dot{position:absolute;top:4px;left:calc(50% + 6px);min-width:16px;height:16
 .seg{display:flex;background:var(--gray-soft);border-radius:10px;padding:3px;margin:8px 0}
 .seg button{flex:1;border:0;background:none;padding:8px;border-radius:8px;font-size:14px;font-weight:600;color:var(--mute)}
 .seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px #0000001a}
-.dzien{border-top:1px solid var(--line);padding:12px 0}
-.dzien:first-of-type{border-top:0}
-.dzien .wybor{margin-bottom:0}
-.chip small.zle{opacity:1;color:var(--red);font-weight:700}
-.chip.on small.zle{color:#fff}
-.linia{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.dataWiersz{display:flex;gap:8px}
+.dataWiersz button,.dataWiersz input{border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);height:48px}
+.dataWiersz button{width:48px;font-size:20px;flex:none}
+.dataWiersz input{flex:1;min-width:0;padding:0 12px;font-size:17px;text-align:center}
+.poz{display:flex;width:100%;gap:12px;align-items:center;min-height:52px;padding:8px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left}
+.poz .t,.poz .m{display:block}
+.poz.caly{border-top:0;border-bottom:2px solid var(--line);margin-top:8px}
+.poz.caly+.poz{border-top:0}
+.poz:disabled{opacity:.55}
+.kw{width:26px;height:26px;flex:none;border:2px solid var(--mute);border-radius:7px;display:grid;place-items:center;font-size:17px;font-weight:800;line-height:1;color:#fff}
+.poz[aria-checked=true] .kw{background:var(--acc);border-color:var(--acc)}
+.poz[aria-checked=true] .kw::before{content:"✓"}
+.poz:disabled .kw{border-style:dashed}
+.zle{color:var(--red);font-weight:600}
 .wyloguj{display:block;margin:24px auto 0;border:0;background:none;color:var(--mute);font-size:14px;padding:8px}
 .empty{color:var(--mute);text-align:center;padding:14px 0}
-.weeknav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0}
-.weeknav button{border:0;background:var(--card);border-radius:10px;padding:8px 14px;font-size:18px;box-shadow:0 1px 2px #0000001a}
-.weeknav span{font-weight:600}
 
 #sheet{position:fixed;inset:0;z-index:20;background:var(--shade);display:flex;align-items:flex-end}
 #sheet .box{background:var(--card);width:100%;max-width:640px;margin:0 auto;border-radius:20px 20px 0 0;padding:20px 20px calc(24px + var(--safe-b));max-height:80dvh;overflow:auto}
@@ -109,7 +114,6 @@ button.msg{width:100%;border:0;border-top:1px solid var(--line);background:none;
 .pole{display:block;margin:12px 0;font-size:14px;color:var(--mute)}
 .pole input,.pole textarea{display:block;width:100%;margin-top:4px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font-size:16px}
 .pole textarea{min-height:110px;resize:vertical}
-.weeknav button:disabled{opacity:.3}
 .wybor{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .lista{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:12px}
 .lista button{display:block;width:100%;padding:12px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left}
@@ -149,7 +153,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 const HASLO = "dz.haslo";
 let tab = "nieobecnosci";
 const W = {folder:"odebrane", odebrane:null, wyslane:null, blad:null, koniec:{}}; // poczta
-const F = {dane:null, blad:null, tydzien:null, otwarty:null};                     // nieobecności
+const F = {dane:null, blad:null, dzien:null, dni:{}}; // nieobecności; dni: pobrane lekcje według daty
 let S = {}; // zaznaczone do usprawiedliwienia: {"2026-12-18": null (cały dzień) | [numery lekcji]}
 
 /* ---------- API ---------- */
@@ -181,7 +185,6 @@ const toD = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y, 
 const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const today = () => iso(new Date());
 const addD = (s, n) => { const d = toD(s); d.setDate(d.getDate()+n); return iso(d); };
-const monday = s => { const d = toD(s); return addD(s, -((d.getDay()+6)%7)); };
 const krotko = s => { const d = toD(s); return `${d.getDate()} ${MIES[d.getMonth()]}`; };
 const dlugo = s => { const d = toD(s); return `${DNI[d.getDay()]}, ${d.getDate()} ${MIES[d.getMonth()]}`; };
 
@@ -300,13 +303,21 @@ function rysujN(){
 }
 
 /* ---------- usprawiedliwienia ---------- */
-const FREK = {2:"nieobecność", 3:"usprawiedliwiona", 4:"spóźnienie", 5:"spóźn. uspr.", 6:"szkolna", 7:"zwolnienie"};
+const FREK = {1:"obecność", 2:"nieobecność", 3:"nieobecność usprawiedliwiona", 4:"spóźnienie", 5:"spóźnienie usprawiedliwione", 6:"nieobecność szkolna", 7:"zwolnienie"};
 const STATUS = {0:"czeka na wychowawcę", 1:"zatwierdzone"};
 async function ladujF(){
-  try{ F.blad = null; F.dane = await api("/api/nieobecnosci"); }
+  try{ F.blad = null; F.dane = await api("/api/nieobecnosci"); F.dni = {}; }
   catch(e){ if(e.auth) return pokazLock(e.message); F.blad = e; }
   pokazApp();
+  if(F.dane && !F.blad) await ladujDzien();
 }
+async function ladujDzien(){
+  const d = F.dzien; if(F.dni[d]?.lekcje) return;
+  try{ F.dni[d] = {lekcje:await api("/api/dzien?data=" + d)}; }
+  catch(e){ if(e.auth) return pokazLock(e.message); F.dni[d] = {blad:e}; }
+  rysujDzien();
+}
+function ustawDzien(d){ F.dzien = d; if(F.dni[d]?.blad) delete F.dni[d]; kolejka = kolejka.then(() => F.dane && ladujDzien()); }
 const wyslaneDnia = d => F.dane.wyslane.filter(w => w.data === d);
 // Nieobecności bez usprawiedliwienia, które czeka lub zostało przyjęte (odrzucone wracają na listę).
 function doUsprawiedliwienia(){
@@ -321,25 +332,42 @@ function zaznaczLekcje(d, nry){
   if(l.length) S[d] = l.sort((a,b) => a-b); else delete S[d];
 }
 const opisLekcji = l => l === null ? "cały dzień" : (l.length === 1 ? "lekcja " : "lekcje ") + l.join(", ");
-function dzienHtml(d){
-  const {pory, wpisy} = F.dane, otw = F.otwarty === d, wys = wyslaneDnia(d);
-  return `<div class="dzien"><div class="linia"><div><div class="t">${dlugo(d)}</div>
-      ${wys.map(w => `<div class="m">Wysłane: ${opisLekcji(w.nr === null ? null : [w.nr])} – ${STATUS[w.status] || "rozpatrzone"}</div>`).join("")}</div></div>
-    <div class="wybor"><button class="chip ${S[d] === null ? "on" : ""}" data-caly="${d}">Cały dzień</button>
-      <button class="chip ${S[d] ? "on" : ""}" data-otworz="${d}">${S[d] ? opisLekcji(S[d]) : "Wybierz lekcje"} ${otw ? "▴" : "▾"}</button></div>
-    ${otw ? `<div class="wybor">${pory.map(p => { const w = wpisy.find(w => w.data === d && w.nr === p.nr);
-      return `<button class="chip ${S[d]?.includes(p.nr) ? "on" : ""}" data-lek="${d}|${p.nr}">${p.nr}. ${esc(p.od)}${w ? `<small>${esc(w.przedmiot)}</small><small class="${w.kat === 2 ? "zle" : ""}">${FREK[w.kat] || ""}</small>` : ""}</button>`; }).join("")}</div>` : ""}</div>`;
+// Lekcje wybranego dnia. „mozna” = da się ją usprawiedliwić (nie była odwołana, nie byłeś obecny, nic jeszcze nie wysłano).
+function lekcjeDnia(d){
+  const plan = F.dni[d].lekcje, wys = wyslaneDnia(d).filter(w => w.status in STATUS);
+  const lista = plan.length || d < today() ? plan : F.dane.pory.map(p => ({nr:p.nr, przedmiot:"", kat:null}));
+  return lista.map(l => { const w = wys.find(w => w.nr === null || w.nr === l.nr);
+    return {...l, wys:w, mozna:!w && !l.odwolana && [null, 2, 4].includes(l.kat)}; });
 }
+// Cały dzień: przyszły (lub dzisiejszy bez obecności) albo miniony, w którym były same nieobecności.
+function moznaCaly(d, lekcje){
+  if(wyslaneDnia(d).some(w => w.nr === null && w.status in STATUS) || lekcje.some(l => [1,4,5,6].includes(l.kat))) return false;
+  return d >= today() || lekcje.some(l => l.kat === 2 && l.mozna);
+}
+const pozycja = (klasa, dane, on, opis, wyl = false) => `<button class="poz ${klasa}" role="checkbox" aria-checked="${on}" ${dane} ${wyl ? "disabled" : ""}><span class="kw"></span><span class="grow">${opis}</span></button>`;
+function dzienHtml(){
+  const d = F.dzien, x = F.dni[d];
+  if(!x) return `<div class="skel"></div><div class="skel"></div>`;
+  if(x.blad) return bladPobrania(x.blad);
+  const l = lekcjeDnia(d), wysCaly = wyslaneDnia(d).filter(w => w.nr === null);
+  return wysCaly.map(w => `<div class="banner b-info">Wysłane: cały dzień – ${STATUS[w.status] || "rozpatrzone"}</div>`).join("")
+    + (moznaCaly(d, l) ? pozycja("caly", `data-caly="${d}"`, S[d] === null, `<span class="t">Cały dzień</span><span class="m">${dlugo(d)}</span>`) : `<div class="t" style="margin:14px 0 6px">${dlugo(d)}</div>`)
+    + (x.lekcje.length ? "" : `<div class="m" style="margin:10px 0">Dziennik nie pokazuje żadnych lekcji w tym dniu.</div>`)
+    + l.map(p => { const pora = F.dane.pory.find(q => q.nr === p.nr);
+      const stan = p.odwolana ? "odwołana" : p.wys ? "wysłane, " + STATUS[p.wys.status] : FREK[p.kat] || "";
+      return pozycja("", `data-lek="${d}|${p.nr}"`, p.mozna && (S[d] === null || !!S[d]?.includes(p.nr)), `<span class="t">${p.nr}. ${esc(p.przedmiot || "lekcja")}</span><span class="m">${esc(pora?.od)}–${esc(pora?.do)}${stan ? ` · <span class="${p.kat === 2 && !p.wys ? "zle" : ""}">${stan}</span>` : ""}</span>`, !p.mozna); }).join("");
+}
+function rysujDzien(){ if($("#dzien")) $("#dzien").innerHTML = dzienHtml(); rysujPasek(); }
 function vNieobecnosci(){
   if(F.blad) return bladPobrania(F.blad);
   if(!F.dane) return `<div class="skel"></div><div class="skel"></div><div class="skel"></div>`;
-  const lista = doUsprawiedliwienia(), pon = F.tydzien ||= monday(addD(today(), 2)); // w weekend od razu następny tydzień
+  const lista = doUsprawiedliwienia();
   return `${F.dane.aktywne ? "" : `<div class="banner b-warn">Szkoła wyłączyła usprawiedliwianie przez dziennik.</div>`}
     <div class="card"><h2>Nieusprawiedliwione</h2>${lista.map(([d, l]) => { const nry = l.map(w => w.nr), on = maWszystkie(d, nry);
-      return `<div class="row"><div class="grow"><div class="t">${dlugo(d)}</div><div class="m">${l.map(w => `${w.nr}. ${esc(w.przedmiot)}`).join(", ")}</div></div><button class="chip ${on ? "on" : ""}" data-lek="${d}|${nry}">${on ? "Wybrane ✓" : "Wybierz"}</button></div>`; }).join("") || `<div class="empty">Wszystko usprawiedliwione 🎉</div>`}</div>
-    <div class="card"><h2>Dowolny dzień, także przyszły</h2>
-      <div class="weeknav"><button data-week="-7" aria-label="Poprzedni tydzień">‹</button><span>${krotko(pon)} – ${krotko(addD(pon, 6))}</span><button data-week="7" aria-label="Następny tydzień">›</button></div>
-      ${[0,1,2,3,4].map(i => dzienHtml(addD(pon, i))).join("")}</div>
+      return `<div class="row"><div class="grow"><div class="t">${dlugo(d)}</div><div class="m">${l.map(w => `${w.nr}. ${esc(w.przedmiot)}`).join(", ")}</div></div><button class="chip ${on ? "on" : ""}" data-zal="${d}|${nry}">${on ? "Wybrane ✓" : "Wybierz"}</button></div>`; }).join("") || `<div class="empty">Wszystko usprawiedliwione 🎉</div>`}</div>
+    <div class="card"><h2>Wybierz datę</h2>
+      <div class="dataWiersz"><button data-przesun="-1" aria-label="Poprzedni dzień">‹</button><input id="data" type="date" aria-label="Data" value="${F.dzien}"><button data-przesun="1" aria-label="Następny dzień">›</button></div>
+      <div id="dzien">${dzienHtml()}</div></div>
     <button class="wyloguj" data-act="logout">Wyloguj z tego telefonu</button>`;
 }
 function rysujU(){
@@ -351,6 +379,8 @@ function rysujU(){
     <label class="pole">Treść<textarea data-u="tresc" maxlength="1000" placeholder="Powód nieobecności">${esc(U.tresc)}</textarea></label>
     ${bladHtml(U.blad)}<button class="btn" data-act="dalejU">Dalej</button>`);
 }
+// Pole daty zostaje na miejscu (odświeża się tylko lista pod nim), żeby nie zamykać kalendarza w telefonie.
+document.addEventListener("change", e => { if(e.target.id === "data" && e.target.value >= "2000"){ ustawDzien(e.target.value); rysujDzien(); } });
 document.addEventListener("input", e => {
   const d = e.target.dataset;
   if(d.n && N){ N[d.n] = e.target.value; if(d.n === "szukaj") $("#adr").innerHTML = listaAdr(); }
@@ -371,7 +401,7 @@ function klikWysylka(d){
   else if(d.act === "uspr"){ U ||= {tresc:""}; U.krok = "pisz"; U.blad = null; otwierana = null; rysujU(); }
   else if(d.act === "dalejU"){ U.blad = U.tresc.trim() ? null : "Wpisz powód nieobecności."; if(!U.blad) U.krok = "sprawdz"; rysujU(); }
   else if(d.act === "wyslijU") wyslij(U, "/api/usprawiedliw", {dni:Object.keys(S).sort().map(data => ({data, lekcje:S[data]})), tresc:U.tresc}, rysujU, () => {
-    U = null; S = {}; F.otwarty = null; sheet(`<div class="banner b-info">Usprawiedliwienie wysłane ✓ Czeka na wychowawcę.</div>`); laduj(); });
+    U = null; S = {}; sheet(`<div class="banner b-info">Usprawiedliwienie wysłane ✓ Czeka na wychowawcę.</div>`); laduj(); });
   else if(d.act === "popraw"){
     const s = $("[data-act=wyslijN]") ? N : U; s.krok = "pisz"; s.blad = null;
     if(s.niepewne){ s.klucz = null; s.niepewne = false; } // po sprawdzeniu w eduVULCAN można świadomie wysłać jeszcze raz
@@ -381,13 +411,17 @@ function klikWysylka(d){
 }
 
 /* ---------- render ---------- */
-function render(){
-  const uspr = tab === "nieobecnosci", n = Object.keys(S).length, pasek = uspr && F.dane?.aktywne && !F.blad && n > 0;
-  $("#title").textContent = uspr ? "Usprawiedliwienia" : "Wiadomości";
-  $("#view").innerHTML = uspr ? vNieobecnosci() : vWiadomosci();
+function rysujPasek(){
+  const n = Object.keys(S).length, pasek = tab === "nieobecnosci" && F.dane?.aktywne && !F.blad && n > 0;
   $("#view").classList.toggle("zPaskiem", !!pasek);
   $("#pasek").classList.toggle("hidden", !pasek);
-  $("#pasek").innerHTML = pasek ? `<button class="btn" data-act="uspr">Usprawiedliw (${n} ${n === 1 ? "dzień" : "dni"})</button>` : "";
+  $("#pasek").innerHTML = pasek ? `<button class="btn" data-act="uspr">Usprawiedliw: ${n === 1 ? krotko(Object.keys(S)[0]) + ", " + opisLekcji(Object.values(S)[0]) : n + " dni"}</button>` : "";
+}
+function render(){
+  const uspr = tab === "nieobecnosci";
+  $("#title").textContent = uspr ? "Usprawiedliwienia" : "Wiadomości";
+  $("#view").innerHTML = uspr ? vNieobecnosci() : vWiadomosci();
+  rysujPasek();
   const nowe = (W.odebrane || []).filter(w => !w.przeczytana).length;
   $("#nav").innerHTML = TABS.map(([k,l]) => `<button data-tab="${k}" class="${k === tab ? "on" : ""}">${ICO[k]}${k === "wiadomosci" && nowe ? `<span class="dot">${nowe}</span>` : ""}${l}</button>`).join("");
 }
@@ -402,10 +436,12 @@ document.addEventListener("click", e => {
   else if(d.folder){ W.folder = d.folder; W.blad = null; render(); if(!W[d.folder]) laduj(); }
   else if(d.msg) pokazWiad(d.msg);
   else if(d.act === "wiecejWiad"){ b.disabled = true; b.textContent = "Wczytuję…"; laduj(true); }
-  else if(d.week){ F.tydzien = addD(F.tydzien, +d.week); F.otwarty = null; render(); }
+  else if(d.przesun){ ustawDzien(addD(F.dzien, +d.przesun)); $("#data").value = F.dzien; rysujDzien(); }
   else if(d.caly){ if(S[d.caly] === null) delete S[d.caly]; else S[d.caly] = null; render(); }
-  else if(d.otworz){ F.otwarty = F.otwarty === d.otworz ? null : d.otworz; render(); }
-  else if(d.lek){ const [dz, nry] = d.lek.split("|"); zaznaczLekcje(dz, nry.split(",").map(Number)); render(); }
+  else if(d.zal){ const [dz, nry] = d.zal.split("|"); zaznaczLekcje(dz, nry.split(",").map(Number)); ustawDzien(dz); render(); }
+  else if(d.lek){ const [dz, nr] = d.lek.split("|");
+    if(S[dz] === null) S[dz] = lekcjeDnia(dz).filter(l => l.mozna).map(l => l.nr); // odznaczenie jednej lekcji z całego dnia
+    zaznaczLekcje(dz, [+nr]); render(); }
   else if(d.act === "unlock") odblokuj();
   else if(d.act === "logout" && confirm("Wylogować aplikację na tym telefonie?")){ localStorage.removeItem(HASLO); location.reload(); }
 });
@@ -418,6 +454,7 @@ function pokazLock(msg){
 }
 function pokazApp(){ $("#lock").classList.add("hidden"); $("#app").classList.remove("hidden"); render(); }
 $("#lockForm").onsubmit = ev => { ev.preventDefault(); localStorage.setItem(HASLO, $("#pw").value); $("#pw").value = ""; pokazApp(); laduj(); };
+F.dzien = today();
 ["dz.dane","dz.zrobione","dz.widziane"].forEach(k => localStorage.removeItem(k)); // dane po poprzedniej wersji
 if(TABS.some(t => t[0] === location.hash.slice(1))) tab = location.hash.slice(1);
 if(!API) $("#lockErr").textContent = "Brak adresu serwera w config.js.", $("#lock").classList.remove("hidden");

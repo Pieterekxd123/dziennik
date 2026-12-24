@@ -19,6 +19,7 @@
   --acc:#2563eb; --acc-soft:#dbeafe;
   --red:#dc2626; --red-soft:#fee2e2; --blue:#2563eb; --blue-soft:#dbeafe;
   --green:#16a34a; --green-soft:#dcfce7; --amber:#b45309; --amber-soft:#fef3c7;
+  --orange:#c2410c; --orange-soft:#ffdcb8; --teal:#0f766e; --teal-soft:#b8f3ea;
   --violet:#7c3aed; --violet-soft:#ede9fe;
   --gray-soft:#f3f4f6; --nav:#ffffffee; --shade:#0000004d;
   --r:16px; --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
@@ -28,6 +29,7 @@
   --acc:#60a5fa; --acc-soft:#1e3a5f;
   --red:#f87171; --red-soft:#3b1717; --blue:#60a5fa; --blue-soft:#172b4d;
   --green:#4ade80; --green-soft:#12301f; --amber:#fbbf24; --amber-soft:#3a2a0b;
+  --orange:#fb923c; --orange-soft:#4a2408; --teal:#2dd4bf; --teal-soft:#0b3b3a;
   --violet:#a78bfa; --violet-soft:#2a2050;
   --gray-soft:#1f2740; --nav:#11172aee; --shade:#000000a0;
 }}
@@ -101,10 +103,11 @@ nav .dot{position:absolute;top:4px;left:calc(50% + 6px);min-width:16px;height:16
 .poz.nb{background:var(--red-soft)} .poz.nb .t,.poz.nb .m{color:var(--red)}
 .poz.us{background:var(--blue-soft)} .poz.us .t,.poz.us .m{color:var(--blue)}
 .poz.cz{background:var(--violet-soft)} .poz.cz .t,.poz.cz .m{color:var(--violet)}
-.poz.sp{background:var(--amber-soft)} .poz.sp .t,.poz.sp .m{color:var(--amber)}
+.poz.sp{background:var(--orange-soft)} .poz.sp .t,.poz.sp .m{color:var(--orange)}
+.poz.su{background:var(--teal-soft)} .poz.su .t,.poz.su .m{color:var(--teal)}
 .poz.od{opacity:.6} .poz.od .t{text-decoration:line-through}
 .kw{width:26px;height:26px;flex:none;border:2px solid var(--mute);border-radius:7px;display:grid;place-items:center;font-size:17px;font-weight:800;line-height:1;color:#fff}
-.nb .kw{border-color:var(--red)}
+.nb .kw{border-color:var(--red)} .sp .kw{border-color:var(--orange)}
 .poz[aria-checked=true] .kw{background:var(--acc);border-color:var(--acc)}
 .poz[aria-checked=true] .kw::before{content:"✓"}
 .wyloguj{display:block;margin:24px auto 0;border:0;background:none;color:var(--mute);font-size:14px;padding:8px}
@@ -338,10 +341,11 @@ function zaznaczLekcje(d, nry){
   if(l.length) S[d] = l.sort((a,b) => a-b); else delete S[d];
 }
 const opisLekcji = l => l === null ? "cały dzień" : (l.length === 1 ? "lekcja " : "lekcje ") + l.join(", ");
-// Stan lekcji = kolor: ob – obecność, us – usprawiedliwiona, cz – czeka, nb – nieobecność, sp – spóźnienie, od – odwołana.
+// Stan lekcji = kolor: ob – obecność, us – usprawiedliwiona, cz – czeka, nb – nieobecność, sp – spóźnienie, su – spóźnienie usprawiedliwione, od – odwołana.
 function stanLekcji(l, wys){
   if(l.kat === 1) return "ob";
-  if([3, 5, 6, 7].includes(l.kat) || wys?.status === 1) return "us";
+  if(l.kat === 5 || (l.kat === 4 && wys?.status === 1)) return "su";
+  if([3, 6, 7].includes(l.kat) || wys?.status === 1) return "us";
   if(wys) return "cz";
   return l.odwolana ? "od" : l.kat === 2 ? "nb" : l.kat === 4 ? "sp" : "";
 }
@@ -368,7 +372,7 @@ function dzienHtml(){
     + (moznaCaly(d, l) ? pozycja("caly", `data-caly="${d}"`, S[d] === null, `<span class="t">Cały dzień</span><span class="m">${dlugo(d)}</span>`) : `<div class="t" style="margin:14px 0 6px">${dlugo(d)}</div>`)
     + (x.lekcje.length ? "" : `<div class="m" style="margin:10px 0">Dziennik nie pokazuje żadnych lekcji w tym dniu.</div>`)
     + l.map(p => { const pora = F.dane.pory.find(q => q.nr === p.nr);
-      const opis = {od:"odwołana", cz:"usprawiedliwienie czeka na wychowawcę"}[p.stan] || FREK[p.kat] || (p.stan === "us" ? "usprawiedliwienie zatwierdzone" : "");
+      const opis = {od:"odwołana", cz:"usprawiedliwienie czeka na wychowawcę", su:"spóźnienie usprawiedliwione"}[p.stan] || FREK[p.kat] || (p.stan === "us" ? "usprawiedliwienie zatwierdzone" : "");
       return pozycja(p.stan, p.mozna ? `data-lek="${d}|${p.nr}"` : "", S[d] === null || !!S[d]?.includes(p.nr), `<span class="t">${p.nr}. ${esc(p.przedmiot || "lekcja")}</span><span class="m">${esc(pora?.od)}–${esc(pora?.do)}${opis ? " · " + opis : ""}</span>`); }).join("");
 }
 function rysujDzien(){ if($("#dzien")) $("#dzien").innerHTML = dzienHtml(); rysujPasek(); }
@@ -380,7 +384,7 @@ function vNieobecnosci(){
     <div class="card"><h2>Nieusprawiedliwione</h2>${lista.map(([d, l]) => { const nry = l.map(w => w.nr), on = maWszystkie(d, nry);
       return `<div class="row"><div class="grow"><div class="t">${dlugo(d)}</div><div class="m">${l.map(w => `${w.nr}. ${esc(w.przedmiot)}`).join(", ")}</div></div><button class="chip ${on ? "on" : ""}" data-zal="${d}|${nry}">${on ? "Wybrane ✓" : "Wybierz"}</button></div>`; }).join("") || `<div class="empty">Wszystko usprawiedliwione 🎉</div>`}</div>
     <div class="card"><h2>Wybierz datę</h2>
-      <div class="dataWiersz"><button data-przesun="-1" aria-label="Poprzedni dzień">‹</button><input id="data" type="date" aria-label="Data" value="${F.dzien}"><button data-przesun="1" aria-label="Następny dzień">›</button></div>
+      <div class="dataWiersz"><button data-przesun="-1" aria-label="Poprzedni dzień roboczy">‹</button><input id="data" type="date" aria-label="Data" value="${F.dzien}"><button data-przesun="1" aria-label="Następny dzień roboczy">›</button></div>
       <div id="dzien">${dzienHtml()}</div></div>
     <button class="wyloguj" data-act="logout">Wyloguj z tego telefonu</button>`;
 }
@@ -451,7 +455,8 @@ document.addEventListener("click", e => {
   else if(d.folder){ W.folder = d.folder; W.blad = null; render(); if(!W[d.folder]) laduj(); }
   else if(d.msg) pokazWiad(d.msg);
   else if(d.act === "wiecejWiad"){ b.disabled = true; b.textContent = "Wczytuję…"; laduj(true); }
-  else if(d.przesun){ ustawDzien(addD(F.dzien, +d.przesun)); $("#data").value = F.dzien; rysujDzien(); }
+  else if(d.przesun){ let x = F.dzien; do x = addD(x, +d.przesun); while([0,6].includes(toD(x).getDay())); // strzałki pomijają weekendy
+    ustawDzien(x); $("#data").value = F.dzien; rysujDzien(); }
   else if(d.caly){ if(S[d.caly] === null) delete S[d.caly]; else S[d.caly] = null; render(); }
   else if(d.zal){ const [dz, nry] = d.zal.split("|"); zaznaczLekcje(dz, nry.split(",").map(Number)); ustawDzien(dz); render(); }
   else if(d.lek){ const [dz, nr] = d.lek.split("|");
